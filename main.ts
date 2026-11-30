@@ -60,6 +60,8 @@ const RANGE_LOOK = 60;
 const RANGE_LOW_NUM = 10015n;
 /** Range entry: 60-bar range at least +0.30%. */
 const RANGE_SPAN_NUM = 10030n;
+/** Range entry: skip when the 45-bar trend is down more than -0.50% (a falling market keeps making new lows, so a dip-bounce there loses more than it wins). */
+const RANGE_TREND_FLOOR_NUM = 9950n;
 /** Range take-profit: +0.30% over the entry close. */
 const RANGE_TP_NUM = 10030n;
 /** Range stop-loss: -0.15% under the entry close. */
@@ -383,7 +385,8 @@ async function main(): Promise<void> {
             const nearLow = last * BPS_DEN <= lo * RANGE_LOW_NUM;
             const wideEnough = hi * BPS_DEN >= lo * RANGE_SPAN_NUM;
             const bouncing = closes.length > 5 && last > closes[closes.length - 1 - 5]!;
-            if (nearLow && wideEnough && bouncing && cash >= RANGE_NOTIONAL) {
+            const notFalling = retAbove(TREND_LOOK, RANGE_TREND_FLOOR_NUM);
+            if (nearLow && wideEnough && bouncing && notFalling && cash >= RANGE_NOTIONAL) {
               rangeBuysLeft = RANGE_CHUNKS;
               rangeEntrySeq = batch.seq;
               rangeEntryPx = last;
